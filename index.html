@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cockfight Hack</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+        }
+
+        .header {
+            background: #1e293b;
+            padding: 15px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .container {
+            padding: 12px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #f59e0b;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .prediction {
+            margin-top: 10px;
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .result-box {
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .meron { background: #dc2626; }
+        .wala { background: #2563eb; }
+        .tie { background: #16a34a; }
+
+        .history {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .row {
+            display: flex;
+            margin: 5px 0;
+        }
+
+        .box {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            border-radius: 6px;
+            margin: 2px;
+            font-size: 14px;
+        }
+
+        .footer {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background: #1e293b;
+            padding: 10px;
+        }
+
+        .footer button {
+            background: #22c55e;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+    🐔 Cockfight Hack BY Amit
+</div>
+
+<div class="container">
+
+    <div class="card">
+        <input type="number" id="period" placeholder="Enter Period Number">
+        <button onclick="generate()">GET RESULT</button>
+
+        <div class="prediction">
+            <div>Result: <b id="result">-</b></div>
+            <div>Prediction: <b id="predict">-</b></div>
+        </div>
+
+        <div id="resultColor" class="result-box">Waiting...</div>
+    </div>
+
+    <div class="card">
+        <h3>History</h3>
+        <div class="history" id="history"></div>
+    </div>
+
+</div>
+
+<div class="footer">
+    <button onclick="clearHistory()">Clear History</button>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("cockData")) || [];
+
+// HASH FUNCTION
+function getResultFromPeriod(period) {
+    let num = 0;
+    for (let i = 0; i < period.length; i++) {
+        num += period.charCodeAt(i);
+    }
+
+    let r = num % 3;
+    return r === 0 ? "MERON" : r === 1 ? "WALA" : "TIE";
+}
+
+function generate() {
+    let period = document.getElementById("period").value;
+
+    if (!period) {
+        alert("Enter period");
+        return;
+    }
+
+    let result = getResultFromPeriod(period);
+
+    document.getElementById("result").innerText = result;
+
+    // color box
+    let box = document.getElementById("resultColor");
+    box.className = "result-box";
+    if (result === "MERON") box.classList.add("meron");
+    if (result === "WALA") box.classList.add("wala");
+    if (result === "TIE") box.classList.add("tie");
+    box.innerText = result;
+
+    data.push({period, result});
+    if (data.length > 100) data.shift();
+
+    localStorage.setItem("cockData", JSON.stringify(data));
+
+    updateHistory();
+    makePrediction();
+}
+
+// HISTORY
+function updateHistory() {
+    let container = document.getElementById("history");
+    container.innerHTML = "";
+
+    data.slice().reverse().forEach(item => {
+        let row = document.createElement("div");
+        row.className = "row";
+
+        let p = document.createElement("div");
+        p.className = "box";
+        p.innerText = item.period;
+
+        let r = document.createElement("div");
+        r.className = "box";
+
+        if (item.result === "MERON") r.classList.add("meron");
+        if (item.result === "WALA") r.classList.add("wala");
+        if (item.result === "TIE") r.classList.add("tie");
+
+        r.innerText = item.result;
+
+        row.appendChild(p);
+        row.appendChild(r);
+        container.appendChild(row);
+    });
+}
+
+// PREDICTION
+function makePrediction() {
+    if (data.length < 3) return;
+
+    let last = data.slice(-3);
+
+    if (last[0].result === last[1].result && last[1].result === last[2].result) {
+        document.getElementById("predict").innerText =
+            last[2].result === "MERON" ? "WALA" : "MERON";
+        return;
+    }
+
+    let m = data.filter(x => x.result === "MERON").length;
+    let w = data.filter(x => x.result === "WALA").length;
+
+    document.getElementById("predict").innerText =
+        m > w ? "WALA" : "MERON";
+}
+
+// CLEAR
+function clearHistory() {
+    data = [];
+    localStorage.removeItem("cockData");
+    updateHistory();
+    document.getElementById("result").innerText = "-";
+    document.getElementById("predict").innerText = "-";
+    document.getElementById("resultColor").innerText = "Waiting...";
+}
+
+// LOAD
+updateHistory();
+makePrediction();
+</script>
+
+</body>
+</html>
